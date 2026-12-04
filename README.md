@@ -51,3 +51,6 @@ This task establishes design documentation and repository structure; it does not
 ## Development baseline
 
 A runnable-design local prototype has been added; see [status and setup](docs/DEVELOPMENT_STATUS.md) for scope and limitations. Original architecture remains the target, not the current implementation.
+
+## Optional production candidate
+See [implementation status and setup](docs/PRODUCTION_CANDIDATE.md). The original baseline remains available.
