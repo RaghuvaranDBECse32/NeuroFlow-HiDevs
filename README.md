@@ -47,3 +47,7 @@ This task establishes design documentation and repository structure; it does not
 - [ADR 002: Chunking strategy](docs/adr/002-chunking-strategy.md)
 - [ADR 003: Evaluation framework](docs/adr/003-evaluation-framework.md)
 - [ADR 004: Model routing](docs/adr/004-model-routing.md)
+
+## Development baseline
+
+A runnable-design local prototype has been added; see [status and setup](docs/DEVELOPMENT_STATUS.md) for scope and limitations. Original architecture remains the target, not the current implementation.

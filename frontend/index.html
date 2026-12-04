@@ -1,0 +1,7 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>NeuroFlow</title><h1>NeuroFlow development baseline</h1><label>API token <input id="token" type="password"></label><p><input id="file" type="file"><button id="upload">Ingest</button></p><textarea id="query" placeholder="Ask about your documents"></textarea><button id="ask">Query</button><pre id="out"></pre><script>
+const el=id=>document.getElementById(id); const headers=()=>({Authorization:'Bearer '+el('token').value});
+async function request(url,options){const r=await fetch(url,options); const data=await r.json();if(!r.ok)throw Error(JSON.stringify(data));return data;}
+async function run(fn){try{el('out').textContent=JSON.stringify(await fn(),null,2)}catch(e){el('out').textContent=e.message}}
+el('upload').onclick=()=>run(()=>{const f=new FormData();f.append('file',el('file').files[0]);return request('/ingest',{method:'POST',headers:headers(),body:f})});
+el('ask').onclick=()=>run(async()=>{const q=await request('/query',{method:'POST',headers:{...headers(),'Content-Type':'application/json'},body:JSON.stringify({query:el('query').value})});return request(q.status_url,{headers:headers()})});
+</script></html>

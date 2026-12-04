@@ -1,0 +1,9 @@
+test_budget (test_core.CoreTests.test_budget) ... ok
+test_chunks (test_core.CoreTests.test_chunks) ... ok
+test_empty (test_core.CoreTests.test_empty) ... ok
+test_retrieve (test_core.CoreTests.test_retrieve) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.000s
+
+OK

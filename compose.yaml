@@ -1,0 +1,11 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    ports: ["127.0.0.1:8000:8000"]
+    environment:
+      NEUROFLOW_TOKEN: ${NEUROFLOW_TOKEN:?Set a strong token}
+    volumes: ["data:/data"]
+volumes:
+  data:
