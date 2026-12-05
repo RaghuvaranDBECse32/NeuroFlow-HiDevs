@@ -8,6 +8,10 @@ from backend.observability import METRICS, ObservabilityMiddleware
 from fastapi.responses import PlainTextResponse
 app=FastAPI(title='NeuroFlow development baseline')
 app.add_middleware(ObservabilityMiddleware)
+from fastapi.middleware.cors import CORSMiddleware
+app.add_middleware(CORSMiddleware,
+    allow_origins=[o for o in os.getenv('CORS_ORIGINS', '').split(',') if o],
+    allow_methods=['GET', 'POST'], allow_headers=['Authorization', 'Content-Type'])
 DB=os.getenv('NEUROFLOW_DB','neuroflow.db')
 def connect():
     c=sqlite3.connect(DB); c.row_factory=sqlite3.Row
