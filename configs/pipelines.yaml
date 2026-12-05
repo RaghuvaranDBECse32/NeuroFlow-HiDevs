@@ -1,0 +1,13 @@
+pipelines:
+  fast-retrieval:
+    retrieval: {top_k: 5, strategies: [dense, keyword], rerank: false}
+    generation: {model_tier: economy, context_words: 2500}
+  high-accuracy:
+    retrieval: {top_k: 30, strategies: [dense, full_text, keyword], rerank: true}
+    generation: {model_tier: premium, context_words: 6000}
+  multimodal-processing:
+    ingestion: {formats: [pdf, docx, csv, image, audio], async: true}
+    chunking: {strategy: sentence, target_tokens: 500, overlap_tokens: 60}
+  research-generation:
+    retrieval: {top_k: 40, strategies: [dense, full_text, keyword], rerank: true}
+    generation: {model_tier: premium, context_words: 10000, citations: true}

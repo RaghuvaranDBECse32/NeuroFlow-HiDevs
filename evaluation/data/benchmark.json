@@ -1,0 +1,14 @@
+{"corpus": [
+ {"chunk_id":"c1","document_id":"d1","title":"pgvector","text":"pgvector adds vector similarity search to PostgreSQL using hnsw indexes."},
+ {"chunk_id":"c2","document_id":"d1","title":"rrf","text":"Reciprocal rank fusion merges rankings from dense and keyword retrieval."},
+ {"chunk_id":"c3","document_id":"d2","title":"circuit","text":"A circuit breaker stops calls to a failing provider until a reset timeout passes."},
+ {"chunk_id":"c4","document_id":"d2","title":"retry","text":"Bounded exponential retry with timeouts prevents unbounded provider calls."},
+ {"chunk_id":"c5","document_id":"d3","title":"lora","text":"LoRA fine-tuning trains small adapter matrices on consented high rated examples."},
+ {"chunk_id":"c6","document_id":"d3","title":"eval","text":"Faithfulness and context recall measure whether answers are grounded in retrieved context."}],
+ "cases": [
+ {"query":"how does vector search work in postgres","relevant":["c1"]},
+ {"query":"merge dense and keyword rankings","relevant":["c2"]},
+ {"query":"stop calling a failing provider","relevant":["c3"]},
+ {"query":"limit retries with timeouts","relevant":["c4"]},
+ {"query":"train adapters on rated examples","relevant":["c5"]},
+ {"query":"are answers grounded in context","relevant":["c6"]}]}

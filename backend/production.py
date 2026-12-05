@@ -1,6 +1,6 @@
 import os, json, asyncio, hashlib, re, math, uuid
 from contextlib import asynccontextmanager
-from fastapi import FastAPI, Depends, HTTPException
+from fastapi import FastAPI, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
 from backend.main import auth
 from backend.core import chunks
@@ -28,13 +28,16 @@ async def lifespan(app):
     app.state.redis=Redis.from_url(os.environ["REDIS_URL"])
     async with app.state.db.acquire() as c:
         await c.execute("CREATE EXTENSION IF NOT EXISTS vector")
-        await c.execute("CREATE TABLE IF NOT EXISTS documents (id text PRIMARY KEY, title text NOT NULL, content text NOT NULL, embedding vector(384))")
+        await c.execute("CREATE TABLE IF NOT EXISTS documents (id text PRIMARY KEY, title text NOT NULL, content text NOT NULL, embedding vector(384), search_vector tsvector GENERATED ALWAYS AS (to_tsvector('simple', content)) STORED)")
+        await c.execute("CREATE INDEX IF NOT EXISTS documents_embedding_hnsw ON documents USING hnsw (embedding vector_cosine_ops)")
+        await c.execute("CREATE INDEX IF NOT EXISTS documents_search_gin ON documents USING gin (search_vector)")
     yield
     await app.state.redis.aclose()
     await app.state.db.close()
 
 app=FastAPI(title="NeuroFlow production candidate",lifespan=lifespan)
 slots=asyncio.Semaphore(8)
+app.state.query_results={}
 class Document(BaseModel):
     title:str=Field(min_length=1,max_length=200)
     text:str=Field(min_length=1,max_length=100000)
@@ -69,17 +72,37 @@ async def generate(question, context):
 
 @app.post("/query",dependencies=[Depends(auth)])
 async def query(body:Query):
-    if slots.locked(): raise HTTPException(429,"Busy")
+    if slots.locked(): raise HTTPException(429,"Busy; retry shortly",headers={"Retry-After":"1"})
     async with slots:
         db=app.state.db
         a,b,c=await asyncio.gather(
             db.fetch("SELECT id FROM documents ORDER BY embedding <=> $1::vector LIMIT 30",vector(body.query)),
-            db.fetch("SELECT id FROM documents WHERE to_tsvector('simple',content) @@ plainto_tsquery('simple',$1) ORDER BY ts_rank(to_tsvector('simple',content),plainto_tsquery('simple',$1)) DESC LIMIT 30",body.query),
-            db.fetch("SELECT id FROM documents WHERE position(lower($1) in lower(content))>0 ORDER BY id LIMIT 30",body.query))
+            db.fetch("SELECT id FROM documents WHERE search_vector @@ plainto_tsquery('simple',$1) ORDER BY ts_rank(search_vector,plainto_tsquery('simple',$1)) DESC LIMIT 30",body.query),
+            db.fetch("SELECT id FROM documents WHERE lower(content) LIKE '%' || lower($1) || '%' ORDER BY id LIMIT 30",body.query))
         ids=fuse([[r["id"] for r in rows] for rows in (a,b,c)])[:body.top_k]
         rows=await db.fetch("SELECT id,title,content FROM documents WHERE id=ANY($1::text[])",ids)
         by_id={r["id"]:dict(r) for r in rows}
         context=[by_id[k] for k in ids]
         try: answer=await generate(body.query,context)
+        except httpx.TimeoutException: raise HTTPException(504,"LLM provider timed out")
         except httpx.HTTPError: raise HTTPException(502,"LLM provider unavailable")
-        return {"answer":answer,"sources":context}
+        qid=uuid.uuid4().hex
+        result={"query_id":qid,"answer":answer,"sources":context,"model":os.environ.get("LLM_MODEL","configured-model")}
+        app.state.query_results[qid]=result
+        return {"query_id":qid,"status":"completed","answer":answer,"sources":context,"model":result["model"],"stream_url":f"/query/{qid}/stream"}
+
+@app.get("/query/{qid}/stream",dependencies=[Depends(auth)])
+async def stream(qid:str,request:Request):
+    result=app.state.query_results.get(qid)
+    if result is None: raise HTTPException(404,"Query result expired or not found")
+    async def events():
+        yield f"event: status\ndata: {json.dumps({'query_id':qid,'status':'completed'})}\n\n"
+        yield f"event: sources\ndata: {json.dumps({'query_id':qid,'sources':result['sources']})}\n\n"
+        # The provider currently returns a complete response; stream it in small chunks.
+        # True token streaming requires an upstream streaming provider implementation.
+        words=result['answer'].split(" ")
+        for i in range(0,len(words),8):
+            if await request.is_disconnected(): return
+            yield f"event: token\ndata: {json.dumps({'query_id':qid,'text':' '.join(words[i:i+8])+' '})}\n\n"
+        yield f"event: done\ndata: {json.dumps(result)}\n\n"
+    return StreamingResponse(events(),media_type="text/event-stream")

@@ -4,7 +4,10 @@ from fastapi import FastAPI, Depends, HTTPException, UploadFile, File, Header
 from fastapi.responses import StreamingResponse, HTMLResponse
 from pydantic import BaseModel, Field
 from backend.core import chunks, retrieve, answer
+from backend.observability import METRICS, ObservabilityMiddleware
+from fastapi.responses import PlainTextResponse
 app=FastAPI(title='NeuroFlow development baseline')
+app.add_middleware(ObservabilityMiddleware)
 DB=os.getenv('NEUROFLOW_DB','neuroflow.db')
 def connect():
     c=sqlite3.connect(DB); c.row_factory=sqlite3.Row
@@ -16,6 +19,9 @@ def auth(authorization: str=Header(default='')):
     token=os.getenv('NEUROFLOW_TOKEN','')
     if not token: raise HTTPException(503,'Configure NEUROFLOW_TOKEN')
     if not secrets.compare_digest(authorization,'Bearer '+token): raise HTTPException(401,'Unauthorized')
+
+@app.get('/metrics',response_class=PlainTextResponse,dependencies=[Depends(auth)])
+def metrics(): return METRICS.render()
 
 @app.get('/health')
 def health(): return {'status':'ok'}

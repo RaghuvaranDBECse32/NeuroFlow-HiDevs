@@ -1,0 +1,27 @@
+"""Build a fine-tuning dataset from evaluations (Task 9). Only consented, highly rated, PII-scrubbed rows."""
+import json
+import re
+
+EMAIL = re.compile(r"[\w.+-]+@[\w-]+\.[\w.-]+")
+PHONE = re.compile(r"\+?\d[\d\s().-]{8,}\d")
+
+
+def scrub(text: str) -> str:
+    return PHONE.sub("[PHONE]", EMAIL.sub("[EMAIL]", text))
+
+
+def eligible(row: dict, min_rating: int = 4, min_score: float = 0.8) -> bool:
+    scores = [row.get(k) for k in ("faithfulness", "answer_relevance")]
+    return (bool(row.get("consent_for_training")) and (row.get("user_rating") or 0) >= min_rating
+            and all(s is not None and s >= min_score for s in scores))
+
+
+def export(rows: list[dict], path: str) -> int:
+    n = 0
+    with open(path, "w", encoding="utf-8") as f:
+        for row in filter(eligible, rows):
+            record = {"messages": [{"role": "user", "content": scrub(row["query"])},
+                                   {"role": "assistant", "content": scrub(row["answer"])}]}
+            f.write(json.dumps(record) + "\n")
+            n += 1
+    return n
