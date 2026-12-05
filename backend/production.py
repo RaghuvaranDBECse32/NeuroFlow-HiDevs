@@ -1,6 +1,7 @@
 import os, json, asyncio, hashlib, re, math, uuid
 from contextlib import asynccontextmanager
 from fastapi import FastAPI, Depends, HTTPException, Request
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 from backend.main import auth
 from backend.core import chunks
