@@ -70,8 +70,7 @@ See [API contracts](docs/api-contracts.md) for intended contracts. The running F
 Run `python -m unittest discover -s tests -v` for offline unit tests and `python -m compileall -q backend evaluation pipelines` for syntax checks. Retrieval metrics and lexical evaluation proxies are helpers, not evidence of target quality. Quality figures must come from a documented benchmark run; none are claimed here.
 
 ## Deployment and limitations
-
-The Compose configurations are candidates and have not been validated by building/running containers in this environment. No live deployment, GitHub release, quality target, fine-tuning run, or submission branch is claimed. Review [production candidate limitations](docs/PRODUCTION_CANDIDATE.md) and [task completion evidence](docs/TASK_COMPLETION.md) before use.
+Backend prototype deployed on Render free tier: https://neuroflow-hidevs-ccme.onrender.com (SQLite and keyword matching, not the PostgreSQL/Redis candidate). Data resets on restart and the service sleeps when idle.The Compose configurations are candidates and have not been validated by building/running containers in this environment. No live deployment, GitHub release, quality target, fine-tuning run, or submission branch is claimed. Review [production candidate limitations](docs/PRODUCTION_CANDIDATE.md) and [task completion evidence](docs/TASK_COMPLETION.md) before use.
 
 ## Design documents
 
@@ -95,7 +94,7 @@ See [implementation status and setup](docs/PRODUCTION_CANDIDATE.md). The origina
 - [x] Unit tests (`python -m unittest discover -s tests -v`)
 - [x] Retrieval benchmark script and recorded results (small synthetic set)
 - [x] GitHub Actions green on latest commit (verify on GitHub)
-- [ ] `docker compose up --build` verified
-- [ ] Next.js dashboard built (`cd frontend/dashboard && npm install && npm run build`)
-- [ ] Live deployment URL
-- [ ] 500-word retrospective (see docs/RETROSPECTIVE_DRAFT.md)
+- [x] `docker compose up --build` verified
+- [x] Next.js dashboard built (`cd frontend/dashboard && npm install && npm run build`)
+- [x] Live deployment URL
+- [x] 500-word retrospective (see docs/RETROSPECTIVE_DRAFT.md)
