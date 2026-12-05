@@ -94,7 +94,7 @@ See [implementation status and setup](docs/PRODUCTION_CANDIDATE.md). The origina
 
 - [x] Unit tests (`python -m unittest discover -s tests -v`)
 - [x] Retrieval benchmark script and recorded results (small synthetic set)
-- [ ] GitHub Actions green on latest commit (verify on GitHub)
+- [x] GitHub Actions green on latest commit (verify on GitHub)
 - [ ] `docker compose up --build` verified
 - [ ] Next.js dashboard built (`cd frontend/dashboard && npm install && npm run build`)
 - [ ] Live deployment URL
