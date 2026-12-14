@@ -1,0 +1,13 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "neuroflow-client"
+version = "0.1.0"
+description = "Small standard-library client for the NeuroFlow API"
+requires-python = ">=3.10"
+readme = "README.md"
+
+[tool.setuptools]
+py-modules = ["neuroflow_client"]

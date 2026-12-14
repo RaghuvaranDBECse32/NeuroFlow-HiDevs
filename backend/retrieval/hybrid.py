@@ -1,6 +1,14 @@
 """Hybrid retrieval: vector + lexical + reciprocal rank fusion + rerank (Task 5)."""
 import math
+import os
+from functools import lru_cache
 from backend.core import retrieve as lexical_retrieve, words
+
+
+@lru_cache(maxsize=2)
+def _load_cross_encoder(model_name: str):
+    from sentence_transformers import CrossEncoder
+    return CrossEncoder(model_name)
 
 
 def cosine(a: list[float], b: list[float]) -> float:
@@ -25,8 +33,20 @@ def rrf(rankings: list[list[dict]], k: int = 60, key: str = "chunk_id") -> list[
     return [dict(items[i], rrf=s) for i, s in sorted(scores.items(), key=lambda kv: kv[1], reverse=True)]
 
 
-def rerank(query: str, candidates: list[dict], top_k: int = 8) -> list[dict]:
-    """Cheap lexical-overlap reranker; swap for a cross-encoder in production."""
+def rerank(query: str, candidates: list[dict], top_k: int = 8, cross_encoder=None) -> list[dict]:
+    """Use a configured cross-encoder when available, otherwise lexical overlap."""
+    model = cross_encoder
+    model_name = os.getenv("NEUROFLOW_RERANKER_MODEL")
+    if model is None and model_name:
+        try:
+            model = _load_cross_encoder(model_name)
+        except ImportError:
+            model = None
+    if model is not None and candidates:
+        pairs = [(query, c["text"]) for c in candidates]
+        scores = model.predict(pairs)
+        return [dict(candidates[i], rerank_score=float(scores[i]))
+                for i in sorted(range(len(candidates)), key=lambda i: float(scores[i]), reverse=True)[:top_k]]
     q = set(words(query))
     def overlap(c):
         t = set(words(c["text"]))

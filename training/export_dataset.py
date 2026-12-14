@@ -11,9 +11,12 @@ def scrub(text: str) -> str:
 
 
 def eligible(row: dict, min_rating: int = 4, min_score: float = 0.8) -> bool:
-    scores = [row.get(k) for k in ("faithfulness", "answer_relevance")]
-    return (bool(row.get("consent_for_training")) and (row.get("user_rating") or 0) >= min_rating
-            and all(s is not None and s >= min_score for s in scores))
+    """Require consent, rating >= threshold, and faithfulness strictly above threshold."""
+    score, rating = row.get("faithfulness"), row.get("user_rating")
+    return (bool(row.get("consent_for_training")) and isinstance(rating, int)
+            and rating >= min_rating and isinstance(score, (int, float)) and score > min_score
+            and isinstance(row.get("query"), str) and bool(row["query"].strip())
+            and isinstance(row.get("answer"), str) and bool(row["answer"].strip()))
 
 
 def export(rows: list[dict], path: str) -> int:

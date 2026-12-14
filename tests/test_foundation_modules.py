@@ -1,5 +1,7 @@
 import time
 import unittest
+import asyncio
+from backend.resilience.backpressure import Backpressure
 from backend.resilience.circuit_breaker import CircuitBreaker, CircuitOpen
 from backend.resilience.rate_limiter import TokenBucket
 from pipelines.generation.prompt_builder import build_prompt
@@ -9,6 +11,17 @@ from evaluation.metrics.context_recall import context_recall
 
 
 class FoundationTests(unittest.TestCase):
+    def test_backpressure_nonblocking_and_release(self):
+        capacity = Backpressure(1)
+        async def exercise():
+            async with capacity.slot():
+                with self.assertRaises(RuntimeError):
+                    async with capacity.slot():
+                        pass
+            async with capacity.slot():
+                return "released"
+        self.assertEqual(asyncio.run(exercise()), "released")
+
     def test_circuit_opens_after_threshold_and_resets_on_success(self):
         breaker = CircuitBreaker(threshold=1)
         breaker.failure()

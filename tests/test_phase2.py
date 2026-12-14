@@ -6,7 +6,7 @@ import unittest
 
 from backend.ingestion.extract import UnsupportedFormat, extract_text
 from backend.observability import JsonFormatter, Metrics, ObservabilityMiddleware
-from backend.retrieval.hybrid import cosine, hybrid_retrieve, rrf, vector_retrieve
+from backend.retrieval.hybrid import cosine, hybrid_retrieve, rrf, vector_retrieve, rerank
 from backend.db.migrate import list_migrations
 from evaluation.benchmark import run
 from pipelines.generation.streaming import sse, stream_events
@@ -29,6 +29,17 @@ class Phase2Tests(unittest.TestCase):
                 {"chunk_id": "b", "text": "unrelated cooking", "embedding": [0, 1]}]
         out = hybrid_retrieve("postgres search", recs, [1, 0], 1)
         self.assertEqual(out[0]["chunk_id"], "a")
+
+    def test_cross_encoder_reranking_hook(self):
+        class FakeCrossEncoder:
+            def predict(self, pairs):
+                self.pairs = pairs
+                return [0.1, 0.9]
+        model = FakeCrossEncoder()
+        docs = [{"chunk_id": "a", "text": "first"}, {"chunk_id": "b", "text": "second"}]
+        ranked = rerank("question", docs, 2, cross_encoder=model)
+        self.assertEqual([d["chunk_id"] for d in ranked], ["b", "a"])
+        self.assertEqual(len(model.pairs), 2)
 
     def test_ingestion(self):
         self.assertIn("hi", extract_text("a.txt", b"hi there"))
@@ -63,6 +74,8 @@ class Phase2Tests(unittest.TestCase):
                "answer_relevance": 0.9, "user_rating": 5, "consent_for_training": True}
         self.assertFalse(eligible(dict(row, consent_for_training=False)))
         self.assertFalse(eligible(dict(row, user_rating=2)))
+        self.assertFalse(eligible(dict(row, faithfulness=0.8)))
+        self.assertTrue(eligible(dict(row, answer_relevance=0.1)))
         self.assertNotIn("a@b.com", scrub(row["query"]))
         path = os.path.join(tempfile.mkdtemp(), "d.jsonl")
         self.assertEqual(export([row, dict(row, user_rating=1)], path), 1)

@@ -1,0 +1,17 @@
+groups:
+  - name: neuroflow-api
+    rules:
+      - alert: NeuroFlowApiUnavailable
+        expr: up{job="neuroflow-api"} == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: NeuroFlow API metrics target is unavailable
+      - alert: NeuroFlowHighRequestErrorRate
+        expr: sum(rate(neuroflow_requests_total{status=~"5.."}[5m])) / clamp_min(sum(rate(neuroflow_requests_total[5m])), 0.001) > 0.05
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: More than five percent of NeuroFlow API requests are failing

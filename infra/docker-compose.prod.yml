@@ -25,13 +25,62 @@ services:
       dockerfile: backend/Dockerfile.production
     env_file: ../.env
     environment:
+      DATABASE_URL: ${DATABASE_URL:?set DATABASE_URL}
       REDIS_URL: redis://redis:6379/0
-    ports: ["127.0.0.1:8000:8000"]
+      LLM_PROVIDER: ${LLM_PROVIDER:-compatible}
+      LLM_BASE_URL: ${LLM_BASE_URL:-}
+      LLM_MODEL: ${LLM_MODEL:-}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      ANTHROPIC_MODEL: ${ANTHROPIC_MODEL:-}
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://ollama:11434}
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-llama3.1}
+      NEUROFLOW_RERANKER_MODEL: ${NEUROFLOW_RERANKER_MODEL:-}
+      CORS_ORIGINS: ${CORS_ORIGINS:-}
+    expose: ["8000"]
     depends_on:
       db:
         condition: service_healthy
       redis:
         condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+  dashboard:
+    build:
+      context: ..
+      dockerfile: frontend/Dockerfile
+      args:
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8080}
+    expose: ["3000"]
+    depends_on: [api]
+  nginx:
+    image: nginx:1.27-alpine
+    ports: ["127.0.0.1:8080:80"]
+    volumes: ["./nginx/nginx.conf:/etc/nginx/nginx.conf:ro"]
+    depends_on: [api, dashboard]
+  mlflow:
+    image: ghcr.io/mlflow/mlflow:v2.17.2
+    command: ["mlflow", "server", "--host", "0.0.0.0", "--port", "5000", "--backend-store-uri", "sqlite:////mlflow/mlflow.db", "--default-artifact-root", "/mlflow/artifacts"]
+    volumes: ["mlflowdata:/mlflow"]
+    expose: ["5000"]
+  prometheus:
+    image: prom/prometheus:v3.2.1
+    environment:
+      NEUROFLOW_TOKEN: ${NEUROFLOW_TOKEN:?required}
+    entrypoint: ["/bin/sh", "-ec"]
+    command: ["printf '%s' \"$$NEUROFLOW_TOKEN\" > /tmp/metrics_token; exec /bin/prometheus --config.file=/etc/prometheus/prometheus.yml --storage.tsdb.path=/prometheus"]
+    volumes:
+      - "./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro"
+      - "./prometheus/alerts.yml:/etc/prometheus/alerts.yml:ro"
+      - "prometheusdata:/prometheus"
+    expose: ["9090"]
+    depends_on: [api]
 volumes:
   dbdata:
   redisdata:
+  mlflowdata:
+  prometheusdata:

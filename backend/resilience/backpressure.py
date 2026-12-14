@@ -12,7 +12,12 @@ class Backpressure:
     @asynccontextmanager
     async def slot(self, wait: float = 0):
         try:
-            await asyncio.wait_for(self._semaphore.acquire(), timeout=wait)
+            if wait <= 0:
+                if self._semaphore.locked():
+                    raise RuntimeError("capacity exhausted")
+                await self._semaphore.acquire()
+            else:
+                await asyncio.wait_for(self._semaphore.acquire(), timeout=wait)
         except TimeoutError as exc:
             raise RuntimeError("capacity exhausted") from exc
         try:

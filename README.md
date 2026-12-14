@@ -47,7 +47,7 @@ This is an evolving guided-project implementation, not a claim that all 20 produ
 
 ## Technology stack
 
-Python, FastAPI, SQLite for the local prototype, PostgreSQL with pgvector and Redis for the candidate deployment, and a static HTML fallback. The Next.js dashboard, production tracing, and full worker stack are not implemented yet.
+Python, FastAPI, SQLite for the local prototype, PostgreSQL with pgvector and Redis for the candidate deployment, and a Next.js dashboard with a static HTML fallback. The Compose candidate includes Nginx, MLflow, and Prometheus; production tracing and a durable worker stack remain incomplete.
 
 ## Installation
 
@@ -70,7 +70,7 @@ See [API contracts](docs/api-contracts.md) for intended contracts. The running F
 Run `python -m unittest discover -s tests -v` for offline unit tests and `python -m compileall -q backend evaluation pipelines` for syntax checks. Retrieval metrics and lexical evaluation proxies are helpers, not evidence of target quality. Quality figures must come from a documented benchmark run; none are claimed here.
 
 ## Deployment and limitations
-Backend prototype deployed on Render free tier: https://neuroflow-hidevs-ccme.onrender.com (SQLite and keyword matching, not the PostgreSQL/Redis candidate). Data resets on restart and the service sleeps when idle.The Compose configurations are candidates and have not been validated by building/running containers in this environment. No live deployment, GitHub release, quality target, fine-tuning run, or submission branch is claimed. Review [production candidate limitations](docs/PRODUCTION_CANDIDATE.md) and [task completion evidence](docs/TASK_COMPLETION.md) before use.
+The local app uses SQLite and keyword matching. The Compose configurations are candidates and have not been validated by building/running containers in this environment. A historical Render URL may exist, but current live health is unverified. No GitHub release, production quality target, fine-tuning run, or deployment verification is claimed. Review [deployment notes](docs/deployment.md), [production candidate limitations](docs/PRODUCTION_CANDIDATE.md), and [task completion evidence](docs/TASK_COMPLETION.md) before use.
 
 ## Design documents
 
@@ -91,10 +91,10 @@ See [implementation status and setup](docs/PRODUCTION_CANDIDATE.md). The origina
 
 ## Submission checklist (update as you verify)
 
-- [x] Unit tests (`python -m unittest discover -s tests -v`)
-- [x] Retrieval benchmark script and recorded results (small synthetic set)
-- [x] GitHub Actions green on latest commit (verify on GitHub)
-- [x] `docker compose up --build` verified
-- [x] Next.js dashboard built (`cd frontend/dashboard && npm install && npm run build`)
-- [x] Live deployment URL
-- [x] 500-word retrospective (see docs/RETROSPECTIVE_DRAFT.md)
+- [x] Offline unit tests run locally (29 tests: 24 passed, 5 skipped because local FastAPI/httpx installations are broken)
+- [x] Retrieval benchmark script and tiny synthetic measurements recorded
+- [ ] Latest GitHub Actions status verified
+- [ ] Docker Compose images built and services exercised
+- [ ] Next.js dashboard build verified
+- [ ] Live deployment health and authenticated user flow re-verified
+- [ ] Retrospective finalized from your own verified experience
